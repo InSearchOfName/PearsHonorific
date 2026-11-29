@@ -187,5 +187,6 @@ public sealed class Plugin : IDalamudPlugin
         honorific.Clear();
         lastSentJson = null;
         LastTitle = null;
+        lastSongId = null; // so resuming the same song restarts the scroll
     }
 }

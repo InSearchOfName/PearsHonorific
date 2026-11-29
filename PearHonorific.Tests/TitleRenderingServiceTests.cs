@@ -51,6 +51,23 @@ public class FitTests
     }
 
     [Fact]
+    public void CutOffNeverSplitsAnEmoji()
+    {
+        var text = new string('a', 31) + "🎵" + "tail"; // the emoji straddles the 32 char limit
+        var result = TitleRenderingService.Fit(text, scroll: false, 0, 2f, out _);
+        Assert.Equal(new string('a', 31), result);
+    }
+
+    [Fact]
+    public void ScrollWindowNeverStartsInsideAnEmoji()
+    {
+        var text = "🎵" + new string('a', 40);
+        // offset 1 would start on the emoji's second half.
+        var result = TitleRenderingService.Fit(text, scroll: true, 0.5, 2f, out _);
+        Assert.False(char.IsLowSurrogate(result[0]));
+    }
+
+    [Fact]
     public void ScrollSpeedHasAMinimum()
     {
         // 0 chars/sec is raised to 0.1, so 100s moves 10 characters.
@@ -213,5 +230,61 @@ public class PearModelsTests
     {
         var auth = JsonSerializer.Deserialize<AuthResponse>("""{"accessToken":"abc"}""", PearJson.Options);
         Assert.Equal("abc", auth?.AccessToken);
+    }
+}
+
+public class PearApiClientTests
+{
+    private const string Song = "{\"title\":\"T\",\"artist\":\"A\",\"videoId\":\"v1\"}";
+
+    private static PearApiClient NewClient() => new(new Configuration());
+
+    [Fact]
+    public void PlayerInfoSetsSongAndPlayingState()
+    {
+        using var client = NewClient();
+        client.HandleMessage("{\"type\":\"PLAYER_INFO\",\"song\":" + Song + ",\"isPlaying\":true,\"position\":30}");
+        Assert.Equal("v1", client.CurrentSong?.VideoId);
+        Assert.True(client.IsPlaying);
+        Assert.InRange(client.ElapsedSeconds, 30, 31);
+    }
+
+    [Fact]
+    public void VideoChangedStartsPlayingUnlessSongIsPaused()
+    {
+        using var client = NewClient();
+        client.HandleMessage("{\"type\":\"VIDEO_CHANGED\",\"song\":" + Song + ",\"position\":0}");
+        Assert.True(client.IsPlaying);
+
+        client.HandleMessage("{\"type\":\"VIDEO_CHANGED\",\"song\":{\"videoId\":\"v2\",\"isPaused\":true}}");
+        Assert.Equal("v2", client.CurrentSong?.VideoId);
+        Assert.False(client.IsPlaying);
+    }
+
+    [Fact]
+    public void PlayerStateChangedPausesAndKeepsPosition()
+    {
+        using var client = NewClient();
+        client.HandleMessage("{\"type\":\"PLAYER_INFO\",\"song\":" + Song + ",\"isPlaying\":true,\"position\":10}");
+        client.HandleMessage("{\"type\":\"PLAYER_STATE_CHANGED\",\"isPlaying\":false,\"position\":12}");
+        Assert.False(client.IsPlaying);
+        Assert.Equal(12, client.ElapsedSeconds);
+    }
+
+    [Fact]
+    public void PositionChangedUpdatesElapsedSeconds()
+    {
+        using var client = NewClient();
+        client.HandleMessage("{\"type\":\"PLAYER_INFO\",\"song\":" + Song + ",\"isPlaying\":false}");
+        client.HandleMessage("{\"type\":\"POSITION_CHANGED\",\"position\":99}");
+        Assert.Equal(99, client.ElapsedSeconds);
+    }
+
+    [Fact]
+    public void IsNotPlayingWithoutASong()
+    {
+        using var client = NewClient();
+        client.HandleMessage("{\"type\":\"PLAYER_STATE_CHANGED\",\"isPlaying\":true}");
+        Assert.False(client.IsPlaying);
     }
 }

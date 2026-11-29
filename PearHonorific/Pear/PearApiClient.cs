@@ -109,14 +109,18 @@ public sealed class PearApiClient : IDisposable
             {
                 // Token rejected or user denied: drop the token and retry slowly.
                 config.AccessToken = string.Empty;
-                config.Save();
+                SaveConfig();
                 StatusDetail = ex.Message;
                 delay = TimeSpan.FromSeconds(15);
+            }
+            catch (Exception) when (ct.IsCancellationRequested)
+            {
+                return; // stopped or disposed; the socket or client may already be gone, so don't log or touch state
             }
             catch (Exception ex)
             {
                 StatusDetail = $"Can't reach Pear ({ex.GetType().Name}). Is the API Server plugin enabled?";
-                Plugin.Log.Debug(ex, "Pear connection failed");
+                LogConnectionFailure(ex);
                 delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 30));
             }
 
@@ -125,6 +129,18 @@ public sealed class PearApiClient : IDisposable
             try { await Task.Delay(delay, ct); } catch (OperationCanceledException) { return; }
         }
     }
+
+    // Pear being closed is normal, so don't dump a stack trace for network errors.
+    private void LogConnectionFailure(Exception ex)
+    {
+        if (ex is WebSocketException or HttpRequestException)
+            Plugin.Log.Debug($"Pear not reachable at {BaseUrl}, retrying");
+        else
+            Plugin.Log.Debug(ex, "Pear connection failed");
+    }
+
+    // The UI thread edits the same Configuration, so saving from the network task could serialize it mid-edit.
+    private void SaveConfig() => _ = Plugin.Framework.RunOnFrameworkThread(config.Save);
 
     private string BaseUrl => $"{config.Host}:{config.Port}";
 
@@ -147,7 +163,7 @@ public sealed class PearApiClient : IDisposable
             throw new InvalidOperationException("Pear returned no access token.");
 
         config.AccessToken = auth.AccessToken;
-        config.Save();
+        SaveConfig();
     }
 
     private async Task ListenAsync(CancellationToken ct)
@@ -183,7 +199,7 @@ public sealed class PearApiClient : IDisposable
         }
     }
 
-    private void HandleMessage(string json)
+    internal void HandleMessage(string json)
     {
         PearMessage? msg;
         try { msg = JsonSerializer.Deserialize<PearMessage>(json, PearJson.Options); }
