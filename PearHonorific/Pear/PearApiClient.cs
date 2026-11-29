@@ -120,11 +120,7 @@ public sealed class PearApiClient : IDisposable
             catch (Exception ex)
             {
                 StatusDetail = $"Can't reach Pear ({ex.GetType().Name}). Is the API Server plugin enabled?";
-                // Pear being closed is normal, so don't dump a stack trace for network errors.
-                if (ex is WebSocketException or HttpRequestException)
-                    Plugin.Log.Debug($"Pear not reachable at {BaseUrl}, retrying");
-                else
-                    Plugin.Log.Debug(ex, "Pear connection failed");
+                LogConnectionFailure(ex);
                 delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 30));
             }
 
@@ -132,6 +128,15 @@ public sealed class PearApiClient : IDisposable
             lock (stateLock) { isPlaying = false; }
             try { await Task.Delay(delay, ct); } catch (OperationCanceledException) { return; }
         }
+    }
+
+    // Pear being closed is normal, so don't dump a stack trace for network errors.
+    private void LogConnectionFailure(Exception ex)
+    {
+        if (ex is WebSocketException or HttpRequestException)
+            Plugin.Log.Debug($"Pear not reachable at {BaseUrl}, retrying");
+        else
+            Plugin.Log.Debug(ex, "Pear connection failed");
     }
 
     // The UI thread edits the same Configuration, so saving from the network task could serialize it mid-edit.
