@@ -14,6 +14,7 @@ Requires the Honorific plugin and Pear Desktop's built-in API Server plugin.</De
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="PearHonorific.Tests" />
     <PackageReference Include="Scriban" Version="7.2.6" />
   </ItemGroup>
 

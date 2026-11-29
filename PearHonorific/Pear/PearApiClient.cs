@@ -190,7 +190,7 @@ public sealed class PearApiClient : IDisposable
         }
     }
 
-    private void HandleMessage(string json)
+    internal void HandleMessage(string json)
     {
         PearMessage? msg;
         try { msg = JsonSerializer.Deserialize<PearMessage>(json, PearJson.Options); }
