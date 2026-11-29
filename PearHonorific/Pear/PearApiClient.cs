@@ -116,7 +116,11 @@ public sealed class PearApiClient : IDisposable
             catch (Exception ex)
             {
                 StatusDetail = $"Can't reach Pear ({ex.GetType().Name}). Is the API Server plugin enabled?";
-                Plugin.Log.Debug(ex, "Pear connection failed");
+                // Pear being closed is normal, so don't dump a stack trace for network errors.
+                if (ex is WebSocketException or HttpRequestException)
+                    Plugin.Log.Debug($"Pear not reachable at {BaseUrl}, retrying");
+                else
+                    Plugin.Log.Debug(ex, "Pear connection failed");
                 delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 30));
             }
 
