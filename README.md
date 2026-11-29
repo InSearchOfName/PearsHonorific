@@ -22,7 +22,7 @@ Updates are delivered through the same repository whenever a new release is publ
 1. Install the **Honorific** plugin in-game.
 2. In Pear Desktop, enable the built-in **API Server** plugin (Plugins menu). It listens on port `26538` by default.
 3. Install Pear Honorific (see [Installation](#installation)) and open `/pearhonorific`.
-4. If you changed Pear's API Server port, type it into the **Port** field (it defaults to `26538`; "Reset to default" restores it).
+4. If you changed Pear's API Server port, type it into the **Port** field (it defaults to `26538`; "Reset to default" restores it). Leave **Host** at `127.0.0.1`: Pear's API server is plain HTTP, so a remote host would send your access token unencrypted.
 5. Pear shows an Allow/Deny prompt the first time. Allow it, and play something.
 
 ## Usage
