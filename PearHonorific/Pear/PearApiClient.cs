@@ -24,6 +24,8 @@ public enum PearStatus
 /// </summary>
 public sealed class PearApiClient : IDisposable
 {
+    private const double MaxRetryDelaySecs = 8;
+
     private readonly Configuration config;
     private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(60) }; // auth waits on a user dialog
     private readonly object stateLock = new();
@@ -120,8 +122,8 @@ public sealed class PearApiClient : IDisposable
             catch (Exception ex)
             {
                 StatusDetail = $"Can't reach Pear ({ex.GetType().Name}). Is the API Server plugin enabled?";
-                LogConnectionFailure(ex);
-                delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 30));
+                delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, MaxRetryDelaySecs));
+                LogConnectionFailure(ex, delay);
             }
 
             Status = PearStatus.Disconnected;
@@ -131,12 +133,12 @@ public sealed class PearApiClient : IDisposable
     }
 
     // Pear being closed is normal, so don't dump a stack trace for network errors.
-    private void LogConnectionFailure(Exception ex)
+    private void LogConnectionFailure(Exception ex, TimeSpan retryIn)
     {
         if (ex is WebSocketException or HttpRequestException)
-            Plugin.Log.Debug($"Pear not reachable at {BaseUrl}, retrying");
+            Plugin.Log.Debug($"Pear not reachable at {BaseUrl}, retrying in {retryIn.TotalSeconds}s");
         else
-            Plugin.Log.Debug(ex, "Pear connection failed");
+            Plugin.Log.Debug(ex, $"Pear connection failed, retrying in {retryIn.TotalSeconds}s");
     }
 
     // The UI thread edits the same Configuration, so saving from the network task could serialize it mid-edit.
