@@ -113,6 +113,10 @@ public sealed class PearApiClient : IDisposable
                 StatusDetail = ex.Message;
                 delay = TimeSpan.FromSeconds(15);
             }
+            catch (Exception) when (ct.IsCancellationRequested)
+            {
+                return; // stopped or disposed; the socket or client may already be gone, so don't log or touch state
+            }
             catch (Exception ex)
             {
                 StatusDetail = $"Can't reach Pear ({ex.GetType().Name}). Is the API Server plugin enabled?";
