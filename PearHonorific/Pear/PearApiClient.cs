@@ -109,7 +109,7 @@ public sealed class PearApiClient : IDisposable
             {
                 // Token rejected or user denied: drop the token and retry slowly.
                 config.AccessToken = string.Empty;
-                config.Save();
+                SaveConfig();
                 StatusDetail = ex.Message;
                 delay = TimeSpan.FromSeconds(15);
             }
@@ -125,6 +125,9 @@ public sealed class PearApiClient : IDisposable
             try { await Task.Delay(delay, ct); } catch (OperationCanceledException) { return; }
         }
     }
+
+    // The UI thread edits the same Configuration, so saving from the network task could serialize it mid-edit.
+    private void SaveConfig() => _ = Plugin.Framework.RunOnFrameworkThread(config.Save);
 
     private string BaseUrl => $"{config.Host}:{config.Port}";
 
@@ -147,7 +150,7 @@ public sealed class PearApiClient : IDisposable
             throw new InvalidOperationException("Pear returned no access token.");
 
         config.AccessToken = auth.AccessToken;
-        config.Save();
+        SaveConfig();
     }
 
     private async Task ListenAsync(CancellationToken ct)
