@@ -42,9 +42,11 @@ public sealed class ConfigWindow : Window, IDisposable
         var host = config.Host;
         ImGui.SetNextItemWidth(160);
         if (ImGui.InputText("Host", ref host, 64))
-        {
             config.Host = host.Trim();
+        if (ImGui.IsItemDeactivatedAfterEdit())
+        {
             config.Save();
+            plugin.Pear.Reconnect();
         }
 
         // Typed-in port; defaults to the Pear api-server default.
