@@ -51,6 +51,23 @@ public class FitTests
     }
 
     [Fact]
+    public void CutOffNeverSplitsAnEmoji()
+    {
+        var text = new string('a', 31) + "🎵" + "tail"; // the emoji straddles the 32 char limit
+        var result = TitleRenderingService.Fit(text, scroll: false, 0, 2f, out _);
+        Assert.Equal(new string('a', 31), result);
+    }
+
+    [Fact]
+    public void ScrollWindowNeverStartsInsideAnEmoji()
+    {
+        var text = "🎵" + new string('a', 40);
+        // offset 1 would start on the emoji's second half.
+        var result = TitleRenderingService.Fit(text, scroll: true, 0.5, 2f, out _);
+        Assert.False(char.IsLowSurrogate(result[0]));
+    }
+
+    [Fact]
     public void ScrollSpeedHasAMinimum()
     {
         // 0 chars/sec is raised to 0.1, so 100s moves 10 characters.

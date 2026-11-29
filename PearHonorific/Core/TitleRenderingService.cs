@@ -30,13 +30,22 @@ public sealed class TitleRenderingService
         if (!scroll)
         {
             truncated = true;
-            return text[..MaxTitleLength].TrimEnd();
+            return Slice(text, 0).TrimEnd();
         }
 
         var loop = text + ScrollGap;
         var offset = (int)(scrollSecs * Math.Max(charsPerSecond, 0.1f)) % loop.Length;
         var doubled = loop + loop;
-        return doubled.Substring(offset, MaxTitleLength).Trim();
+        return Slice(doubled, offset).Trim();
+    }
+
+    /// <summary>Takes up to <see cref="MaxTitleLength"/> chars from <paramref name="start"/> without leaving half of a surrogate pair (emoji) at either end.</summary>
+    private static string Slice(string text, int start)
+    {
+        if (char.IsLowSurrogate(text[start])) start++;
+        var end = Math.Min(start + MaxTitleLength, text.Length);
+        if (end < text.Length && char.IsHighSurrogate(text[end - 1])) end--;
+        return text[start..end];
     }
 
     /// <summary>Renders the template; returns null on empty output. Sets <paramref name="error"/> on template errors. Not length limited, see <see cref="Fit"/>.</summary>
