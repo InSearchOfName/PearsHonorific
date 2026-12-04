@@ -44,4 +44,4 @@ Requires the .NET 10 SDK and XIVLauncher/Dalamud installed (or `DALAMUD_HOME` se
 
 ## License
 
-MIT. See [LICENSE.md](LICENSE.md).
+AGPL-3.0. See [LICENSE.md](LICENSE.md).
