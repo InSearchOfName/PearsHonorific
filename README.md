@@ -21,13 +21,13 @@ Updates are delivered through the same repository whenever a new release is publ
 
 1. Install the **Honorific** plugin in-game.
 2. In Pear Desktop, enable the built-in **API Server** plugin (Plugins menu). It listens on port `26538` by default.
-3. Install Pear Honorific (see [Installation](#installation)) and open `/pearhonorific`.
+3. Install Pear Honorific (see [Installation](#installation)) and open `/pear`.
 4. If you changed Pear's API Server port, type it into the **Port** field (it defaults to `26538`; "Reset to default" restores it). Leave **Host** at `127.0.0.1`: Pear's API server is plain HTTP, so a remote host would send your access token unencrypted.
 5. Pear shows an Allow/Deny prompt the first time. Allow it, and play something.
 
 ## Usage
 
-- `/pearhonorific` opens the settings, `/pearhonorific toggle` enables or disables the plugin.
+- `/pear` (or `/pears`) opens the settings, `/pear toggle` enables or disables the plugin.
 - The title template uses [Scriban](https://github.com/scriban/scriban). Variables: `song.title`, `song.artist`, `song.album`, `song.duration`, `song.url`, `context.secs_elapsed`.
   - Cycle text: `{{ if context.secs_elapsed % 20 < 10 }}{{ song.title }}{{ else }}{{ song.artist }}{{ end }}`
 - Honorific titles are limited to 32 characters. Longer output is truncated, or (with "Scroll titles" on) scrolls left one character at a time like a train station board, with an adjustable speed. Note: Lightless Sync can't update titles as fast as you may set, so scrolling can look choppy to other players.
