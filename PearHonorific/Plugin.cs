@@ -20,7 +20,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IChatGui ChatGui { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
 
-    private const string CommandName = "/pearhonorific";
+    private static readonly string[] CommandNames = ["/pear", "/pears"];
     private const uint AfkOnlineStatusId = 17;
     private const double TextRenderIntervalSecs = 0.5;
     private const double RainbowRenderIntervalSecs = 0.1;
@@ -55,10 +55,11 @@ public sealed class Plugin : IDalamudPlugin
         ConfigWindow = new ConfigWindow(this);
         WindowSystem.AddWindow(ConfigWindow);
 
-        CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
-        {
-            HelpMessage = "Opens the Pear Honorific settings. Use '/pearhonorific toggle' to enable/disable.",
-        });
+        foreach (var name in CommandNames)
+            CommandManager.AddHandler(name, new CommandInfo(OnCommand)
+            {
+                HelpMessage = $"Opens the Pear Honorific settings. Use '{name} toggle' to enable/disable.",
+            });
 
         PluginInterface.UiBuilder.Draw += WindowSystem.Draw;
         PluginInterface.UiBuilder.OpenConfigUi += ToggleConfigUi;
@@ -80,7 +81,7 @@ public sealed class Plugin : IDalamudPlugin
 
         WindowSystem.RemoveAllWindows();
         ConfigWindow.Dispose();
-        CommandManager.RemoveHandler(CommandName);
+        foreach (var name in CommandNames) CommandManager.RemoveHandler(name);
 
         ClearTitle();
         Pear.Dispose();
